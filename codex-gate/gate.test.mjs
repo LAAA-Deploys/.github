@@ -185,6 +185,7 @@ test("the watcher stops waking a workflow whose last three runs failed, and wake
   assert.equal(await woken(runs(61)), true);
   assert.equal(await woken(runs(5, "success")), true);
   assert.equal(await woken({ workflow_runs: runs(5).workflow_runs.slice(0, 2) }), true);
+  assert.equal(await woken({ workflow_runs: [...runs(5).workflow_runs, ...runs(200, "success").workflow_runs] }), false); // a full page: only the newest three count
 });
 
 test("a repo's exempt bot passes only when every file is under its paths", () => {

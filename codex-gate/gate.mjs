@@ -321,7 +321,7 @@ export const BACKOFF_MS = 60 * 60 * 1000;
 export async function wakeFailing(api, repo, now = Date.now()) {
   try {
     const got = await api.get(`repos/${repo}/actions/workflows/codex-review.yml/runs?event=workflow_dispatch&per_page=3`);
-    const runs = got?.workflow_runs ?? [];
+    const runs = (got?.workflow_runs ?? []).slice(0, 3); // newest first; the client asks for a full page whatever per_page says
     return runs.length === 3 && runs.every((r) => r.conclusion === "failure" || r.conclusion === "startup_failure")
       && now - Date.parse(runs[0].created_at) < BACKOFF_MS;
   } catch {
