@@ -39,7 +39,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.WATCHER_TOKEN_USER }}
         run: |
           if [ -z "$GITHUB_TOKEN" ]; then echo "::error::The WATCHER_TOKEN_USER secret is missing or empty"; exit 1; fi
-          node "$RUNNER_TEMP/gate.mjs" --sweep             gscher1311/laaa-agent-config gscher1311/LAAA-AI-Prompts gscher1311/laaa-platform             gscher1311/laaa-geo gscher1311/la-property-mcp gscher1311/buildium-assistant             gscher1311/outlook-email-bridge gscher1311/laaa-make gscher1311/laaa-research             gscher1311/laaa-quo gscher1311/outlook-mcp-calendar gscher1311/la-zoning-engine             gscher1311/laaa-listing-video
+          node "$RUNNER_TEMP/gate.mjs" --sweep             gscher1311/laaa-agent-config gscher1311/LAAA-AI-Prompts gscher1311/laaa-platform             gscher1311/laaa-geo gscher1311/la-property-mcp gscher1311/buildium-assistant             gscher1311/outlook-email-bridge gscher1311/laaa-make gscher1311/laaa-research             gscher1311/outlook-mcp-calendar gscher1311/la-zoning-engine             gscher1311/laaa-listing-video
       - name: Sweep LAAA-Deploys' gated repos
         if: always()
         env:
