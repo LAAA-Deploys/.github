@@ -40,6 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: LAAA-Deploys/.github/codex-gate@06268028e4a62aeda2b0ac08518f93575c517b34
+      - uses: LAAA-Deploys/.github/codex-gate@4c6a5e6d8c029e39c23834f4e52d1a9f72545c42
         with:
           token: ${{ github.token }}
