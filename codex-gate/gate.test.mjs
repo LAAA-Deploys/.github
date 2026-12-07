@@ -173,6 +173,20 @@ test("the watcher posts the retry and wakes the workflow, and never posts a stat
   assert.ok(!paths.some((p) => p.includes("/statuses/")));
 });
 
+test("the watcher stops waking a workflow whose last three runs failed, and wakes it again after an hour", async () => {
+  const runs = (minutes, conclusion = "failure") => ({ workflow_runs: [0, 5, 10].map((m) => ({ conclusion, created_at: new Date(NOW - (minutes + m) * 60000).toISOString() })) });
+  const woken = async (found) => {
+    const api = fakeApi({ ...base([status(STALL_MS / 60000 + 1)]), "repos/o/r/actions/workflows/codex-review.yml/runs": found });
+    await applySweep({ api, repo: "o/r", log: () => {}, now: NOW });
+    return api.posts.some(([p]) => p.endsWith("codex-review.yml/dispatches"));
+  };
+  assert.equal(await woken(runs(5)), false);
+  assert.equal(await woken(runs(5, "startup_failure")), false);
+  assert.equal(await woken(runs(61)), true);
+  assert.equal(await woken(runs(5, "success")), true);
+  assert.equal(await woken({ workflow_runs: runs(5).workflow_runs.slice(0, 2) }), true);
+});
+
 test("a repo's exempt bot passes only when every file is under its paths", () => {
   const exempt = { author: "app/records-bot", paths: ["records/_generated/"] };
   const pr = { user: { login: "app/records-bot" } };
