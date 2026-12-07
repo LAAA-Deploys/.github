@@ -314,9 +314,25 @@ export const responderWorkflow = (repo) => (repo === "LAAA-Deploys/.github" ? "c
 // The watcher's pass over one repo: retry as a person, and wake the workflow when the verdict moved.
 // One PR's failure (a repo without the workflow yet, a GitHub error) is logged and the rest go on;
 // the return value is the number of PRs that failed.
-export async function applySweep({ api, repo, log = console.log }) {
+// When the workflow's last three dispatched runs all failed and the newest is under an hour old, GitHub is
+// not running it (12/05/2026: the account's Actions allowance ran out, every job failed unstarted, and a
+// wake every 5 minutes sent Glen a failure email each time for two days). The wake then waits an hour.
+export const BACKOFF_MS = 60 * 60 * 1000;
+export async function wakeFailing(api, repo, now = Date.now()) {
+  try {
+    const got = await api.get(`repos/${repo}/actions/workflows/codex-review.yml/runs?event=workflow_dispatch&per_page=3`);
+    const runs = (got?.workflow_runs ?? []).slice(0, 3); // newest first; the client asks for a full page whatever per_page says
+    return runs.length === 3 && runs.every((r) => r.conclusion === "failure" || r.conclusion === "startup_failure")
+      && now - Date.parse(runs[0].created_at) < BACKOFF_MS;
+  } catch {
+    return false; // the runs could not be read: wake as before
+  }
+}
+
+export async function applySweep({ api, repo, log = console.log, now = Date.now() }) {
   const open = await api.get(`repos/${repo}/pulls?state=open`);
   let failed = 0;
+  let failing = null; // read once per repo, and only when a wake is due
   for (const p of open) {
     if (p.draft) continue;
     try {
@@ -338,7 +354,9 @@ export async function applySweep({ api, repo, log = console.log }) {
         }
       }
       if (v.action === "attention" || v.action === "threads" || describe(latest) !== `${v.result}|${v.description.slice(0, 140)}`) {
-        await api.post(`repos/${repo}/actions/workflows/codex-review.yml/dispatches`, { ref: data.pr.base.repo.default_branch, inputs: { pr: String(p.number) } });
+        failing ??= await wakeFailing(api, repo, now);
+        if (failing) log(`${repo}#${p.number} not woken: the workflow's last three runs failed, the next wake is an hour after the newest`);
+        else await api.post(`repos/${repo}/actions/workflows/codex-review.yml/dispatches`, { ref: data.pr.base.repo.default_branch, inputs: { pr: String(p.number) } });
       }
       log(`${repo}#${p.number} ${short(head)} ${v.result}${v.action ? " +" + v.action : ""}`);
     } catch (e) {
