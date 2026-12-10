@@ -205,16 +205,26 @@ test("a repo's exempt bot passes only when every file is under its paths", () =>
 });
 
 test("a Markdown-only PR passes without a review, and any other file keeps the review", () => {
-  const pr = { head: { sha: HEAD }, draft: false, user: { login: "someone" } };
+  const pr = { head: { sha: HEAD }, draft: false, user: { login: "someone" }, changed_files: 2 };
   const base = { pr, issueComments: [], reviews: [], inline: [], statuses: [status(3)] };
   let v = evaluate({ ...base, files: [{ filename: "AGENTS.md" }, { filename: "skills/x/SKILL.MD" }] }, NOW);
   assert.equal(v.result, "success");
   assert.match(v.description, /Markdown only/);
   v = evaluate({ ...base, files: [{ filename: "AGENTS.md" }, { filename: "scripts/x.py" }] }, NOW);
   assert.equal(v.result, "pending");
-  v = evaluate({ ...base, files: [{ filename: "notes.md", previous_filename: "notes.py" }] }, NOW);
+  v = evaluate({ ...base, pr: { ...pr, changed_files: 1 }, files: [{ filename: "notes.md", previous_filename: "notes.py" }] }, NOW);
   assert.equal(v.result, "pending");
   v = evaluate({ ...base, files: [] }, NOW);
+  assert.equal(v.result, "pending");
+});
+
+test("a Markdown-only files list shorter than the PR's changed files keeps the review", () => {
+  // GitHub's files list stops at 3000, so a larger PR can show only Markdown while changing code too.
+  const pr = { head: { sha: HEAD }, draft: false, user: { login: "someone" }, changed_files: 3001 };
+  const files = Array.from({ length: 3000 }, (_, i) => ({ filename: `docs/${i}.md` }));
+  let v = evaluate({ pr, issueComments: [], reviews: [], inline: [], statuses: [status(3)], files }, NOW);
+  assert.equal(v.result, "pending");
+  v = evaluate({ pr: { ...pr, changed_files: undefined }, issueComments: [], reviews: [], inline: [], statuses: [status(3)], files: files.slice(0, 1) }, NOW);
   assert.equal(v.result, "pending");
 });
 

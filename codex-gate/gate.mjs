@@ -72,9 +72,10 @@ export function evaluate({ pr, issueComments, reviews, inline, statuses, headCom
     return { result: "success", description: `Generated data from ${exempt.author}, exempt from review.`, action: null };
   }
   // A PR that changes only Markdown files passes without a Codex review (Glen, 12/10/2026: every task as
-  // fast as possible). Every changed file, and any file it was renamed from, must end in .md.
+  // fast as possible). Every changed file, and any file it was renamed from, must end in .md. The files
+  // list must hold every changed file (GitHub caps it at 3000), so its length must equal changed_files.
   const md = (name) => typeof name === "string" && name.toLowerCase().endsWith(".md");
-  if (Array.isArray(files) && files.length && files.every((f) => md(f.filename) && (!f.previous_filename || md(f.previous_filename)))) {
+  if (Array.isArray(files) && files.length && files.length === pr.changed_files && files.every((f) => md(f.filename) && (!f.previous_filename || md(f.previous_filename)))) {
     return { result: "success", description: "Markdown only, exempt from Codex review.", action: null };
   }
   const mine = statuses.filter((s) => s.context === CONTEXT);
