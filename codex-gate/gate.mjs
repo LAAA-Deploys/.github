@@ -71,6 +71,12 @@ export function evaluate({ pr, issueComments, reviews, inline, statuses, headCom
         (!f.previous_filename || exempt.paths.some((p) => f.previous_filename.startsWith(p))))) {
     return { result: "success", description: `Generated data from ${exempt.author}, exempt from review.`, action: null };
   }
+  // A PR that changes only Markdown files passes without a Codex review (Glen, 12/10/2026: every task as
+  // fast as possible). Every changed file, and any file it was renamed from, must end in .md.
+  const md = (name) => typeof name === "string" && name.toLowerCase().endsWith(".md");
+  if (Array.isArray(files) && files.length && files.every((f) => md(f.filename) && (!f.previous_filename || md(f.previous_filename)))) {
+    return { result: "success", description: "Markdown only, exempt from Codex review.", action: null };
+  }
   const mine = statuses.filter((s) => s.context === CONTEXT);
   // The clock for this head starts when the gate first saw it (its first status on the commit).
   const since = mine.length ? Math.min(...mine.map((s) => t(s.created_at))) : now;
@@ -253,7 +259,7 @@ export async function gather(api, repo, n, exempt = null) {
     api.get(`repos/${repo}/pulls/${n}/comments`),
     api.get(`repos/${repo}/commits/${pr.head.sha}/statuses`),
     api.get(`repos/${repo}/commits/${pr.head.sha}`),
-    exempt?.author && pr.user?.login === exempt.author ? api.get(`repos/${repo}/pulls/${n}/files`) : null,
+    api.get(`repos/${repo}/pulls/${n}/files`),
   ]);
   let threads = null;
   if (api.graphql) {

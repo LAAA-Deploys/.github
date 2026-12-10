@@ -194,13 +194,27 @@ test("a repo's exempt bot passes only when every file is under its paths", () =>
   let v = run({ pr, statuses: [status(3)] });
   assert.equal(v.result, "pending");
   v = evaluate({ pr: { head: { sha: HEAD }, draft: false, ...pr }, issueComments: [], reviews: [], inline: [], statuses: [status(3)],
-    files: [{ filename: "records/_generated/a.md" }], exempt }, NOW);
+    files: [{ filename: "records/_generated/a.json" }], exempt }, NOW);
   assert.equal(v.result, "success");
   v = evaluate({ pr: { head: { sha: HEAD }, draft: false, ...pr }, issueComments: [], reviews: [], inline: [], statuses: [status(3)],
-    files: [{ filename: "records/_generated/a.md" }, { filename: "scripts/x.py" }], exempt }, NOW);
+    files: [{ filename: "records/_generated/a.json" }, { filename: "scripts/x.py" }], exempt }, NOW);
   assert.equal(v.result, "pending");
   v = evaluate({ pr: { head: { sha: HEAD }, draft: false, user: { login: "someone" } }, issueComments: [], reviews: [], inline: [], statuses: [status(3)],
-    files: [{ filename: "records/_generated/a.md" }], exempt }, NOW);
+    files: [{ filename: "records/_generated/a.json" }], exempt }, NOW);
+  assert.equal(v.result, "pending");
+});
+
+test("a Markdown-only PR passes without a review, and any other file keeps the review", () => {
+  const pr = { head: { sha: HEAD }, draft: false, user: { login: "someone" } };
+  const base = { pr, issueComments: [], reviews: [], inline: [], statuses: [status(3)] };
+  let v = evaluate({ ...base, files: [{ filename: "AGENTS.md" }, { filename: "skills/x/SKILL.MD" }] }, NOW);
+  assert.equal(v.result, "success");
+  assert.match(v.description, /Markdown only/);
+  v = evaluate({ ...base, files: [{ filename: "AGENTS.md" }, { filename: "scripts/x.py" }] }, NOW);
+  assert.equal(v.result, "pending");
+  v = evaluate({ ...base, files: [{ filename: "notes.md", previous_filename: "notes.py" }] }, NOW);
+  assert.equal(v.result, "pending");
+  v = evaluate({ ...base, files: [] }, NOW);
   assert.equal(v.result, "pending");
 });
 
