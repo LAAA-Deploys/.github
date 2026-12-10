@@ -25,5 +25,8 @@ for 30 minutes (`RESPOND_MS`), after the chat that opened it had its chance (laa
 step 5). It fixes a real defect on the PR branch and pushes, or replies why not, then resolves the thread,
 all as the Claude GitHub App on Glen's subscription (each repo's `CLAUDE_CODE_OAUTH_TOKEN` secret).
 
+A PR that changes only Markdown files (every file, and any file it was renamed from, ends in `.md`)
+passes at once as "Markdown only, exempt from Codex review" (Glen, 12/10/2026). Any other file keeps the review.
+
 This repo is on the gate too (`.github/workflows/codex-review.yml`), since it holds the gate.
 Its own pin moves in the same PR as a change here, or in the next one.
